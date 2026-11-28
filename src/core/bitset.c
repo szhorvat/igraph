@@ -23,6 +23,26 @@
 
 #include "config.h" /* HAVE__BITSCAN* */
 
+/* TEMPORARY (CI branch only): report which implementations are compiled. */
+#ifdef _MSC_VER
+#  define IGRAPH_I_PROBE_S(x) #x
+#  define IGRAPH_I_PROBE_XS(x) IGRAPH_I_PROBE_S(x)
+#  pragma message("igraph-bitset-probe: IGRAPH_POPCOUNT(v) -> " IGRAPH_I_PROBE_XS(IGRAPH_POPCOUNT(v)))
+#  pragma message("igraph-bitset-probe: IGRAPH_CTZ(v) -> " IGRAPH_I_PROBE_XS(IGRAPH_CTZ(v)))
+#  ifdef HAVE__BITSCANFORWARD
+#    pragma message("igraph-bitset-probe: _BitScanForward enabled")
+#  endif
+#  ifdef HAVE__BITSCANREVERSE
+#    pragma message("igraph-bitset-probe: _BitScanReverse enabled")
+#  endif
+#  if defined(HAVE__BITSCANFORWARD64) && IGRAPH_INTEGER_SIZE == 64
+#    pragma message("igraph-bitset-probe: _BitScanForward64 enabled")
+#  endif
+#  if defined(HAVE__BITSCANREVERSE64) && IGRAPH_INTEGER_SIZE == 64
+#    pragma message("igraph-bitset-probe: _BitScanReverse64 enabled")
+#  endif
+#endif
+
 /* The configure checks for these intrinsics include <intrin.h>. MinGW also
  * passes these checks, but unlike MSVC, it does not get <intrin.h> from
  * igraph_bitset.h. */
