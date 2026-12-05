@@ -540,9 +540,7 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         igraph_real_t gamma_minus) {
 
     igraph_int_t no_of_nodes = igraph_vcount(graph);
-    igraph_int_t runs;
     igraph_bool_t use_weights = false;
-    bool zeroT;
     double kT, acc;
     igraph_real_t d_n;
     igraph_real_t d_p;
@@ -564,6 +562,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     if (update_rule == IGRAPH_SPINCOMM_UPDATE_SIMPLE) {
         IGRAPH_ERROR("The implementation of spinglass community detection meant for negative weights "
                      "supports only the configuration model update rule.", IGRAPH_UNIMPLEMENTED);
+    }
+    if (starttemp == 0 && stoptemp == 0) {
+        IGRAPH_ERROR("Zero temperature mode is not implemented with negative weights.",
+                     IGRAPH_UNIMPLEMENTED);
     }
     if (weights) {
         if (igraph_vector_size(weights) != igraph_ecount(graph)) {
@@ -678,23 +680,15 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     PottsModelN pm(&net, spins, directed,
                    &strength_pos_out, &strength_pos_in, &strength_neg_out, &strength_neg_in);
 
-    if ((stoptemp == 0.0) && (starttemp == 0.0)) {
-        zeroT = true;
-    } else {
-        zeroT = false;
-    }
-
     //Begin at a high enough temperature
     kT = pm.FindStartTemp(gamma, gamma_minus, starttemp);
 
     /* assign random initial configuration */
     pm.assign_initial_conf(true);
 
-    runs = 0;
-    while (kT / stoptemp > 1.0 || (zeroT && runs < 150)) {
+    while (kT / stoptemp > 1.0) {
         IGRAPH_ALLOW_INTERRUPTION();
 
-        runs++;
         kT = kT * coolfact;
         acc = pm.HeatBathLookup(gamma, gamma_minus, kT, 50);
         if (acc < (1.0 - 1.0 / double(spins)) * 0.001) {
