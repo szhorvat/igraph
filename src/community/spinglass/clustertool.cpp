@@ -49,6 +49,7 @@
 #include "igraph_error.h"
 #include "igraph_interface.h"
 #include "igraph_random.h"
+#include "igraph_structural.h"
 
 #include "core/interruption.h"
 #include "core/exceptions.h"
@@ -83,6 +84,17 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         igraph_spincomm_update_t update_rule,
         igraph_real_t gamma,
         igraph_real_t gamma_minus);
+
+/* The spinglass code does not handle self-loops, so we reject them. */
+static igraph_error_t igraph_i_spinglass_check_no_loops(const igraph_t *graph) {
+    igraph_bool_t has_loop;
+    IGRAPH_CHECK(igraph_has_loop(graph, &has_loop));
+    if (has_loop) {
+        IGRAPH_ERROR("Spinglass community detection does not support graphs with self-loops. "
+                     "Use igraph_simplify() to remove them.", IGRAPH_EINVAL);
+    }
+    return IGRAPH_SUCCESS;
+}
 
 /**
  * \function igraph_community_spinglass
@@ -230,6 +242,12 @@ static igraph_error_t igraph_i_community_spinglass_orig(
 
     /* Check arguments */
 
+    if (igraph_is_directed(graph)) {
+        IGRAPH_ERROR("The original implementation of spinglass community detection does not support "
+                     "directed graphs. Convert the graph to undirected, or select the implementation "
+                     "meant for negative weights, which supports directed graphs.",
+                     IGRAPH_UNIMPLEMENTED);
+    }
     if (spins < 2) {
         IGRAPH_ERROR("Number of spins must be at least 2.", IGRAPH_EINVAL);
     }
@@ -265,6 +283,8 @@ static igraph_error_t igraph_i_community_spinglass_orig(
                          IGRAPH_EINVAL);
         }
     }
+
+    IGRAPH_CHECK(igraph_i_spinglass_check_no_loops(graph));
 
     /* The spinglass algorithm does not handle the trivial cases of the
        null and singleton graphs, so we catch them here. */
@@ -446,13 +466,25 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
         if (spins < 2) {
             IGRAPH_ERROR("Number of spins must be at least 2.", IGRAPH_EINVAL);
         }
+        if (igraph_is_directed(graph)) {
+            IGRAPH_ERROR("Single-vertex spinglass community detection does not support directed graphs.",
+                         IGRAPH_UNIMPLEMENTED);
+        }
         if (update_rule != IGRAPH_SPINCOMM_UPDATE_SIMPLE &&
             update_rule != IGRAPH_SPINCOMM_UPDATE_CONFIG) {
             IGRAPH_ERROR("Invalid update rule", IGRAPH_EINVAL);
         }
+        if (update_rule == IGRAPH_SPINCOMM_UPDATE_SIMPLE) {
+            IGRAPH_ERROR("Single-vertex spinglass community detection supports only the "
+                         "configuration model update rule.", IGRAPH_UNIMPLEMENTED);
+        }
         if (weights) {
             if (igraph_vector_size(weights) != igraph_ecount(graph)) {
                 IGRAPH_ERROR("Invalid edge weight vector length.", IGRAPH_EINVAL);
+            }
+            if (igraph_vector_size(weights) > 0 && igraph_vector_min(weights) < 0) {
+                IGRAPH_ERROR("Weights must not be negative for single-vertex spinglass community detection.",
+                             IGRAPH_EINVAL);
             }
             use_weights = 1;
         }
@@ -462,6 +494,7 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
         if (vertex < 0 || vertex >= igraph_vcount(graph)) {
             IGRAPH_ERROR("Invalid vertex ID.", IGRAPH_EINVVID);
         }
+        IGRAPH_CHECK(igraph_i_spinglass_check_no_loops(graph));
 
         /* Check whether we have a single component */
         igraph_bool_t conn;
@@ -528,6 +561,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         update_rule != IGRAPH_SPINCOMM_UPDATE_CONFIG) {
         IGRAPH_ERROR("Invalid update rule for spinglass community detection.", IGRAPH_EINVAL);
     }
+    if (update_rule == IGRAPH_SPINCOMM_UPDATE_SIMPLE) {
+        IGRAPH_ERROR("The implementation of spinglass community detection meant for negative weights "
+                     "supports only the configuration model update rule.", IGRAPH_UNIMPLEMENTED);
+    }
     if (weights) {
         if (igraph_vector_size(weights) != igraph_ecount(graph)) {
             IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
@@ -550,6 +587,8 @@ static igraph_error_t igraph_i_community_spinglass_negative(
                          IGRAPH_EINVAL);
         }
     }
+
+    IGRAPH_CHECK(igraph_i_spinglass_check_no_loops(graph));
 
     /* The spinglass algorithm does not handle the trivial cases of the
        null and singleton graphs, so we catch them here. */
