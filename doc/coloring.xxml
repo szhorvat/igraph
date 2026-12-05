@@ -7,6 +7,8 @@
 <chapter id="igraph-Coloring">
 <title>Graph coloring</title>
 
+<!-- doxrox-include about_coloring -->
+
 <!-- doxrox-include igraph_vertex_coloring_greedy -->
 <!-- doxrox-include igraph_coloring_greedy_t -->
 
