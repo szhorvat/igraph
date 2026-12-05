@@ -27,6 +27,81 @@
 #include "core/indheap.h"
 #include "core/interruption.h"
 
+/**
+ * \section about_coloring
+ *
+ * <para>
+ * A <emphasis>proper vertex coloring</emphasis> of a graph assigns a color
+ * to each vertex so that adjacent vertices always have different colors.
+ * Equivalently, it partitions the vertices into independent sets, called
+ * color classes. igraph represents colors by the integers 0, 1, 2, ...
+ * The smallest number of colors that a proper coloring needs is the
+ * <emphasis>chromatic number</emphasis> of the graph. Computing it is
+ * NP-hard. \ref igraph_vertex_coloring_greedy() finds a proper coloring
+ * quickly, but it may use more colors than necessary. The functions in
+ * this chapter that compute or check colorings ignore edge directions and
+ * self-loops.
+ * </para>
+ *
+ * <para>
+ * A graph is bipartite if and only if it has a proper coloring with two
+ * colors, which is the case if and only if it has no odd cycles. igraph's
+ * functions for <link linkend="igraph-Bipartite">bipartite graphs</link>
+ * represent such a two-coloring as a boolean vector, usually called
+ * \c types. \ref igraph_is_bipartite() decides whether a graph can be
+ * colored with two colors, and finds such a coloring in linear time.
+ * \ref igraph_is_bipartite_coloring() checks a given two-coloring.
+ * In contrast, deciding whether three colors suffice is already NP-complete.
+ * </para>
+ *
+ * <para>
+ * A <emphasis>proper edge coloring</emphasis> assigns colors to edges so
+ * that edges sharing an endpoint have different colors. An edge coloring of
+ * an undirected graph is a vertex coloring of its line graph, computed by
+ * \ref igraph_linegraph(). Since edge \em i of the graph is vertex \em i of
+ * its line graph, the colors computed for the line graph can be used for the
+ * edges directly. \ref igraph_is_edge_coloring() checks an edge coloring.
+ * </para>
+ *
+ * <para>
+ * Functions documented in other chapters that are useful for coloring:
+ * </para>
+ *
+ * <para>
+ * \ilist
+ * \ili \ref igraph_clique_number() gives a lower bound on the chromatic
+ *   number, since the vertices of a clique all need different colors.
+ *   Perfect graphs, recognized by \ref igraph_is_perfect(), are those
+ *   whose induced subgraphs all attain this bound.
+ * \ili \ref igraph_independence_number() gives another lower bound: each
+ *   color class is an independent set, so at least
+ *   <code>n / alpha</code> colors are needed, where \c n is the number of
+ *   vertices and \c alpha is the independence number.
+ * \ili \ref igraph_maxdegree() gives an upper bound: a greedy coloring
+ *   never uses more than <code>d + 1</code> colors, where \c d is the
+ *   largest number of distinct neighbors of any vertex.
+ * \ili \ref igraph_is_chordal() recognizes chordal graphs. For these,
+ *   \ref igraph_vertex_coloring_greedy() with the
+ *   \c IGRAPH_COLORING_GREEDY_COLORED_NEIGHBORS heuristic colors vertices in
+ *   a maximum cardinality search order (see
+ *   \ref igraph_maximum_cardinality_search()), which yields a coloring with
+ *   the minimum number of colors.
+ * \ili \ref igraph_mycielski_graph() creates triangle-free graphs with
+ *   arbitrarily large chromatic numbers, and \ref igraph_mycielskian()
+ *   increases the chromatic number of a graph by one while keeping it
+ *   triangle-free. They are useful as test cases on which the clique number
+ *   bound is weak.
+ * \endilist
+ * </para>
+ *
+ * <para>
+ * Note that the vertex and edge "colors" taken by the
+ * <link linkend="igraph-Isomorphism">isomorphism functions</link> are
+ * arbitrary labels that restrict which vertices or edges may be matched to
+ * each other. They do not need to be proper colorings.
+ * </para>
+ */
+
 /* COLORED_NEIGHBORS: Choose vertices based on the number of already coloured neighbours. */
 
 static igraph_error_t igraph_i_vertex_coloring_greedy_cn(const igraph_t *graph, igraph_vector_int_t *colors) {
