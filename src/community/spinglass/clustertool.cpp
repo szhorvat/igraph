@@ -479,6 +479,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
     }
     /* assign random initial configuration */
     pm.assign_initial_conf(-1);
+    /* The heat bath functions update Qmatrix and Qa incrementally, so they must
+       match the initial configuration. In zero temperature mode, they would be
+       uninitialized otherwise, as FindStartTemp() is not called. */
+    pm.initialize_Qmatrix();
     runs = 0;
     changes = 1;
 
