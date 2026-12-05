@@ -524,7 +524,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         memb = &tmp_membership;
     }
 
-    IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+    /* Exceptions must be handled here, while tmp_membership is still alive. */
+    IGRAPH_HANDLE_EXCEPTIONS(
+        IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+    );
 
     if (modularity) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
@@ -824,6 +827,20 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     }
 
+    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
+       into account, so we compute it ourselves. A temporary membership vector is used
+       if 'membership' is NULL. */
+    igraph_vector_int_t tmp_membership;
+    igraph_vector_int_t *memb = membership;
+    if (modularity && !membership) {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
+        memb = &tmp_membership;
+    }
+
+    /* Exceptions must be handled here, while the vectors registered on the
+       finally stack are still alive. */
+    IGRAPH_HANDLE_EXCEPTIONS_BEGIN;
+
     PottsModelN pm(&net, spins, directed,
                    &strength_pos_out, &strength_pos_in, &strength_neg_out, &strength_neg_in);
 
@@ -843,18 +860,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     } /* while loop */
 
-    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
-       into account, so we compute it ourselves. A temporary membership vector is used
-       if 'membership' is NULL. */
-    igraph_vector_int_t tmp_membership;
-    igraph_vector_int_t *memb = membership;
-    if (modularity && !membership) {
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
-        memb = &tmp_membership;
-    }
-
     IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb,
                                   nullptr, nullptr, nullptr, kT, 0, 0));
+
+    IGRAPH_HANDLE_EXCEPTIONS_END;
 
     if (modularity) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
