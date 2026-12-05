@@ -910,7 +910,8 @@ igraph_error_t PottsModel::FindCommunityFromStart(
             aff_s = kis - gamma / total_degree_sum * (Ks - degree) * degree;
             delta_aff_rem = aff_s - aff_r;
             // we should not remove the nodes, we have just added
-            if (delta_aff_rem < max_delta_aff) {
+            // The start node is never removed, so that the result is its community.
+            if (node != start_node && delta_aff_rem < max_delta_aff) {
                 max_delta_aff = delta_aff_rem ;
                 max_aff_node = node;
                 remove = true;
