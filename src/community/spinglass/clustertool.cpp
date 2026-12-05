@@ -274,7 +274,12 @@ static igraph_error_t igraph_i_community_spinglass_orig(
             igraph_vector_int_null(membership);
         }
         if (modularity) {
-            IGRAPH_CHECK(igraph_modularity(graph, membership, nullptr, 1, igraph_is_directed(graph), modularity));
+            /* Use a temporary membership vector, as 'membership' may be NULL. */
+            igraph_vector_int_t tmp_membership;
+            IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, no_of_nodes);
+            IGRAPH_CHECK(igraph_modularity(graph, &tmp_membership, nullptr, 1, igraph_is_directed(graph), modularity));
+            igraph_vector_int_destroy(&tmp_membership);
+            IGRAPH_FINALLY_CLEAN(1);
         }
         if (temperature) {
             *temperature = stoptemp;
@@ -554,7 +559,12 @@ static igraph_error_t igraph_i_community_spinglass_negative(
             igraph_vector_int_null(membership);
         }
         if (modularity) {
-            IGRAPH_CHECK(igraph_modularity(graph, membership, nullptr, 1, igraph_is_directed(graph), modularity));
+            /* Use a temporary membership vector, as 'membership' may be NULL. */
+            igraph_vector_int_t tmp_membership;
+            IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, no_of_nodes);
+            IGRAPH_CHECK(igraph_modularity(graph, &tmp_membership, nullptr, 1, igraph_is_directed(graph), modularity));
+            igraph_vector_int_destroy(&tmp_membership);
+            IGRAPH_FINALLY_CLEAN(1);
         }
         if (temperature) {
             *temperature = stoptemp;
