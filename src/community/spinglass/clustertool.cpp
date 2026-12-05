@@ -54,6 +54,8 @@
 #include "core/interruption.h"
 #include "core/exceptions.h"
 
+#include <cmath> /* std::isfinite() */
+
 static igraph_error_t igraph_i_community_spinglass_orig(
         const igraph_t *graph,
         const igraph_vector_t *weights,
@@ -90,8 +92,25 @@ static igraph_error_t igraph_i_spinglass_check_no_loops(const igraph_t *graph) {
     igraph_bool_t has_loop;
     IGRAPH_CHECK(igraph_has_loop(graph, &has_loop));
     if (has_loop) {
-        IGRAPH_ERROR("Spinglass community detection does not support graphs with self-loops. "
-                     "Use igraph_simplify() to remove them.", IGRAPH_EINVAL);
+        IGRAPH_ERROR("Spinglass community detection does not support graphs with self-loops.",
+                     IGRAPH_EINVAL);
+    }
+    return IGRAPH_SUCCESS;
+}
+
+/* Checks edge weight values that none of the spinglass functions can handle.
+ * The length of the weight vector must have been validated already. */
+static igraph_error_t igraph_i_spinglass_check_weight_values(const igraph_vector_t *weights) {
+    if (!igraph_vector_is_all_finite(weights)) {
+        IGRAPH_ERROR("Edge weights must be finite for spinglass community detection.", IGRAPH_EINVAL);
+    }
+    if (igraph_vector_size(weights) > 0) {
+        igraph_real_t min, max;
+        igraph_vector_minmax(weights, &min, &max);
+        if (min == 0 && max == 0) {
+            IGRAPH_ERROR("Spinglass community detection requires at least one non-zero edge weight.",
+                         IGRAPH_EINVAL);
+        }
     }
     return IGRAPH_SUCCESS;
 }
@@ -363,6 +382,7 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         if (igraph_vector_size(weights) != igraph_ecount(graph)) {
             IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
         }
+        IGRAPH_CHECK(igraph_i_spinglass_check_weight_values(weights));
         use_weights = true;
         if (igraph_vector_size(weights) > 0 && igraph_vector_min(weights) < 0) {
             IGRAPH_ERROR(
@@ -371,11 +391,15 @@ static igraph_error_t igraph_i_community_spinglass_orig(
                 IGRAPH_EINVAL);
         }
     }
-    if (!(coolfact >= 0 && coolfact < 1.0)) {
+    /* A zero cooling factor is allowed only in zero temperature mode, where it is not used. */
+    if (!(coolfact >= 0 && coolfact < 1.0) || (coolfact == 0 && !(starttemp == 0 && stoptemp == 0))) {
         IGRAPH_ERROR("Cooling factor must be positive and strictly smaller than 1.", IGRAPH_EINVAL);
     }
-    if (!(gamma >= 0.0)) {
-        IGRAPH_ERROR("Gamma value must not be negative.", IGRAPH_EINVAL);
+    if (!(gamma >= 0.0 && std::isfinite(gamma))) {
+        IGRAPH_ERROR("Gamma value must be non-negative and finite.", IGRAPH_EINVAL);
+    }
+    if (!std::isfinite(starttemp) || !std::isfinite(stoptemp)) {
+        IGRAPH_ERROR("Starting and stopping temperatures must be finite.", IGRAPH_EINVAL);
     }
     if ( !(starttemp == 0 && stoptemp == 0) ) {
         if (! (starttemp > 0 && stoptemp > 0)) {
@@ -435,6 +459,14 @@ static igraph_error_t igraph_i_community_spinglass_orig(
 
     PottsModel pm(&net, spins, update_rule);
 
+    /* starttemp == stoptemp == 0 selects an undocumented "zero temperature" mode,
+       inherited from the original code of Reichardt and Bornholdt: no annealing is
+       done. Starting from a random configuration, the HeatBath*ZeroTemp() functions
+       greedily move vertices to the best spin, in at most 150 rounds of 50 sweeps.
+       This is much faster than annealing but gives clearly lower quality results.
+       It is kept only for compatibility. Its removal should be considered, with
+       care, as some users may rely on it. The implementation meant for negative
+       weights has no such mode and rejects these values. */
     if ((stoptemp == 0.0) && (starttemp == 0.0)) {
         zeroT = true;
     } else {
@@ -607,14 +639,15 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
             if (igraph_vector_size(weights) != igraph_ecount(graph)) {
                 IGRAPH_ERROR("Invalid edge weight vector length.", IGRAPH_EINVAL);
             }
+            IGRAPH_CHECK(igraph_i_spinglass_check_weight_values(weights));
             if (igraph_vector_size(weights) > 0 && igraph_vector_min(weights) < 0) {
                 IGRAPH_ERROR("Weights must not be negative for single-vertex spinglass community detection.",
                              IGRAPH_EINVAL);
             }
             use_weights = 1;
         }
-        if (!(gamma >= 0.0)) {
-            IGRAPH_ERROR("Invalid gamma value.", IGRAPH_EINVAL);
+        if (!(gamma >= 0.0 && std::isfinite(gamma))) {
+            IGRAPH_ERROR("Gamma value must be non-negative and finite.", IGRAPH_EINVAL);
         }
         if (vertex < 0 || vertex >= igraph_vcount(graph)) {
             IGRAPH_ERROR("Invalid vertex ID.", IGRAPH_EINVVID);
@@ -694,23 +727,27 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         if (igraph_vector_size(weights) != igraph_ecount(graph)) {
             IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
         }
+        IGRAPH_CHECK(igraph_i_spinglass_check_weight_values(weights));
         use_weights = true;
     }
-    if (!(coolfact >= 0 && coolfact < 1.0)) {
+    if (!(coolfact > 0 && coolfact < 1.0)) {
         IGRAPH_ERROR("Cooling factor must be positive and strictly smaller than 1.", IGRAPH_EINVAL);
     }
-    if (!(gamma >= 0.0)) {
-        IGRAPH_ERROR("Gamma value must not be negative.", IGRAPH_EINVAL);
+    if (!(gamma >= 0.0 && std::isfinite(gamma))) {
+        IGRAPH_ERROR("Gamma value must be non-negative and finite.", IGRAPH_EINVAL);
     }
-    if ( !(starttemp == 0 && stoptemp == 0) ) {
-        if (! (starttemp > 0 && stoptemp > 0)) {
-            IGRAPH_ERROR("Starting and stopping temperatures must be both positive or both zero.",
-                         IGRAPH_EINVAL);
-        }
-        if (starttemp <= stoptemp) {
-            IGRAPH_ERROR("The starting temperature must be larger than the stopping temperature.",
-                         IGRAPH_EINVAL);
-        }
+    if (!(gamma_minus >= 0.0 && std::isfinite(gamma_minus))) {
+        IGRAPH_ERROR("The gamma_minus value must be non-negative and finite.", IGRAPH_EINVAL);
+    }
+    if (!std::isfinite(starttemp) || !std::isfinite(stoptemp)) {
+        IGRAPH_ERROR("Starting and stopping temperatures must be finite.", IGRAPH_EINVAL);
+    }
+    if (! (starttemp > 0 && stoptemp > 0)) {
+        IGRAPH_ERROR("Starting and stopping temperatures must be positive.", IGRAPH_EINVAL);
+    }
+    if (starttemp <= stoptemp) {
+        IGRAPH_ERROR("The starting temperature must be larger than the stopping temperature.",
+                     IGRAPH_EINVAL);
     }
 
     IGRAPH_CHECK(igraph_i_spinglass_check_no_loops(graph));
