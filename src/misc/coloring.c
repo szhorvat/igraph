@@ -86,6 +86,14 @@
  *   a maximum cardinality search order (see
  *   \ref igraph_maximum_cardinality_search()), which yields a coloring with
  *   the minimum number of colors.
+ * \ili \ref igraph_community_spinglass() can be used as a slower but
+ *   often more effective coloring heuristic: with the
+ *   \c IGRAPH_SPINCOMM_IMP_NEG implementation, all edge weights set to -1,
+ *   \c gamma_minus set to zero and \c spins set to the desired number of
+ *   colors, it searches for a partition with no edges within groups, i.e.
+ *   a proper coloring. The graph must be connected, so color each connected
+ *   component separately. The result is not guaranteed to be proper; check
+ *   it with \ref igraph_is_vertex_coloring().
  * \ili \ref igraph_mycielski_graph() creates triangle-free graphs with
  *   arbitrarily large chromatic numbers, and \ref igraph_mycielskian()
  *   increases the chromatic number of a graph by one while keeping it
