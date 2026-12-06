@@ -64,8 +64,13 @@
  * \ref igraph_neighborhood_graphs() for creating separate graphs from
  * the neighborhoods.
  *
- * Time complexity: O(n*d*o), where n is the number of vertices for which
- * the calculation is performed, d is the average degree, o is the order.
+ * Time complexity: O(|V| + s), where s is the sum, over the vertices for
+ * which the calculation is performed, of the degrees of the vertices that
+ * are closer than \p order to them. This is at most O(|V| + n*|E|), where
+ * n is the number of vertices for which the calculation is performed, and
+ * this bound is reached when \p order is negative or at least the diameter.
+ * Note that the size of a neighborhood can grow exponentially with the
+ * order: with average degree d it may contain around d^order vertices.
  */
 igraph_error_t igraph_neighborhood_size(const igraph_t *graph, igraph_vector_int_t *res,
                              igraph_vs_t vids, igraph_int_t order,
@@ -201,9 +206,13 @@ igraph_error_t igraph_neighborhood_size(const igraph_t *graph, igraph_vector_int
  * graphs from the neighborhoods; \ref igraph_subcomponent() to find vertices
  * reachable from a single vertex.
  *
- * Time complexity: O(n*d*o), n is the number of vertices for which
- * the calculation is performed, d is the average degree, o is the
- * order.
+ * Time complexity: O(|V| + s), where s is the sum, over the vertices for
+ * which the calculation is performed, of the degrees of the vertices that
+ * are closer than \p order to them. This is at most O(|V| + n*|E|), where
+ * n is the number of vertices for which the calculation is performed, and
+ * this bound is reached when \p order is negative or at least the diameter.
+ * Note that the size of a neighborhood can grow exponentially with the
+ * order: with average degree d it may contain around d^order vertices.
  */
 igraph_error_t igraph_neighborhood(const igraph_t *graph, igraph_vector_int_list_t *res,
                         igraph_vs_t vids, igraph_int_t order,
