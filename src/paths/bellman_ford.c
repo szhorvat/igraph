@@ -539,7 +539,7 @@ igraph_error_t igraph_i_get_shortest_paths_bellman_ford(
  *        ignored for undirected graphs.
  * \return Error code.
  *
- * Time complexity: O(|E|log|E|+|V|), |V| is the number of vertices,
+ * Time complexity: O(|V||E|), |V| is the number of vertices,
  * |E| is the number of edges in the graph.
  *
  * \sa \ref igraph_get_shortest_paths_bellman_ford() for the version with

@@ -91,6 +91,7 @@
 ### Other
 
 - Documentation improvements.
+- Corrected the documented time complexities of `igraph_get_shortest_path_bellman_ford()`, which is O(|V||E|) like the rest of the Bellman-Ford functions, and of `igraph_neighborhood()` and `igraph_neighborhood_size()`, which grow exponentially with the order, not linearly.
 - The documentation of `igraph_forest_fire_game()` now states correctly that the `ambs` ambassador vertices are drawn with replacement, so a new vertex may have fewer than `ambs` distinct ambassadors (#2959).
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
 - nanoflann was updated to version 2.0.2
