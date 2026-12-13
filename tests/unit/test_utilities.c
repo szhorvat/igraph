@@ -624,7 +624,13 @@ void record_last_warning(const char *reason, const char *file, int line) {
         igraph_free(expect_warning_ctx.observed);
     }
 
-    expect_warning_ctx.observed = strdup(reason);
+    /* Not strdup(), which is not part of C99 and may be unavailable in strict ISO C modes */
+    {
+        size_t len = strlen(reason) + 1;
+        expect_warning_ctx.observed = igraph_malloc(len);
+        IGRAPH_ASSERT(expect_warning_ctx.observed != NULL);
+        memcpy(expect_warning_ctx.observed, reason, len);
+    }
 }
 
 void print_bitset(const igraph_bitset_t* bitset) {

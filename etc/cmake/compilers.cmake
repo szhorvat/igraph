@@ -1,20 +1,17 @@
 include(CheckCCompilerFlag)
 
-# Make POSIX interfaces visible even in strict ISO C modes (e.g. -std=c99), using
-# _DEFAULT_SOURCE. This needs to be set here instead of in source files so that it
-# affects CMake-based feature tests. glibc, musl and newlib (Cygwin) enable POSIX 2008
-# and common extensions with it. Other systems (macOS, the BSDs, Solaris/illumos,
-# Android) ignore it and expose all interfaces by default.
+# igraph does not define a feature test macro such as _POSIX_C_SOURCE, _GNU_SOURCE or
+# _DEFAULT_SOURCE, so each platform exposes its default set of interfaces. This also
+# keeps compilation consistent with the CMake feature checks (check_symbol_exists()
+# etc.), which do not see definitions made with add_compile_definitions(). In strict
+# ISO C modes (e.g. -std=c99), POSIX functions that are hidden then are replaced by
+# igraph's own fallbacks, see src/internal/hacks.h.
 #
 # Strict macros such as _POSIX_C_SOURCE are not used because on several systems
 # (FreeBSD, OpenBSD, Solaris, some macOS setups) they hide interfaces that the system's
 # own C and C++ headers rely on. _GNU_SOURCE is not used because with glibc 2.43 and
 # later it turns some <string.h> functions into C23 generic macros, which Clang reports
 # as C11 extensions in C99 mode.
-#
-# See:
-#  - https://www.gnu.org/software/libc/manual/html_node/Feature-Test-Macros.html
-add_compile_definitions(_DEFAULT_SOURCE)
 
 # mingw-w64 selects its C99-conforming printf/scanf family when a POSIX or GNU
 # feature-test macro is defined, which igraph used to do. Request it explicitly so
