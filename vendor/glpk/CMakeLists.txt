@@ -99,6 +99,14 @@ if (WIN32)
   target_compile_definitions(glpk_vendored PRIVATE __WOE__=1)
 endif()
 
+# With thread-local storage, env/stdc.c uses the POSIX functions gmtime_r(),
+# strerror_r() and strtok_r(). igraph does not define a feature test macro
+# globally, so request POSIX for this file only. Otherwise these functions are
+# hidden in strict ISO C modes (e.g. -std=c99) with glibc and musl.
+if (NOT WIN32)
+  set_property(SOURCE env/stdc.c APPEND PROPERTY COMPILE_DEFINITIONS _POSIX_C_SOURCE=200809L)
+endif()
+
 if (MSVC)
   target_compile_options(glpk_vendored PRIVATE
     /wd4068
