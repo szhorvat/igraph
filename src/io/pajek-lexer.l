@@ -63,6 +63,7 @@
 %}
 
 %option noyywrap
+%option never-interactive
 %option prefix="igraph_pajek_yy"
 %option nounput
 %option noinput
