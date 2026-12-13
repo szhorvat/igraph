@@ -60,6 +60,7 @@
 %}
 
 %option noyywrap
+%option never-interactive
 %option prefix="igraph_gml_yy"
 %option nounput
 %option noinput
