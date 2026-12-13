@@ -1,5 +1,5 @@
 # Temporary portability workflow (not for merging): Android NDK (bionic) and Haiku.
-# This run tests defining _DEFAULT_SOURCE instead of _POSIX_C_SOURCE.
+# This run tests defining no feature test macro instead of _POSIX_C_SOURCE.
 name: Android-Haiku
 
 on:

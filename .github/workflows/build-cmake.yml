@@ -72,7 +72,7 @@ jobs:
         run: |
           n=$(grep -c -- '-D__USE_MINGW_ANSI_STDIO=1' build-${{ matrix.arch }}/build.ninja || true)
           echo "Compile lines with -D__USE_MINGW_ANSI_STDIO=1: $n"
-          grep -m1 -o -- '-D_DEFAULT_SOURCE' build-${{ matrix.arch }}/build.ninja
+          grep -E '^(HAVE_[A-Z_0-9]*|SINH_FUNCTION_EXISTS):' build-${{ matrix.arch }}/CMakeCache.txt | sort
           test "$n" -gt 0
 
       - name: Ccache

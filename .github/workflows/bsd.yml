@@ -1,5 +1,5 @@
 # Temporary portability workflow for BSD, illumos and Solaris systems (not for merging).
-# This run tests defining _DEFAULT_SOURCE instead of _POSIX_C_SOURCE.
+# This run tests defining no feature test macro instead of _POSIX_C_SOURCE.
 name: BSD
 
 on:

@@ -1,5 +1,5 @@
 # Temporary portability workflow (not for merging): macOS.
-# This run tests defining _DEFAULT_SOURCE instead of _POSIX_C_SOURCE.
+# This run tests defining no feature test macro instead of _POSIX_C_SOURCE.
 name: Other
 
 on:
