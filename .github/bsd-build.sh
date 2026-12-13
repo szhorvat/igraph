@@ -29,7 +29,7 @@ fi
 ctest -j 4 --timeout 600 > test.log 2>&1; trc=$?
 grep -E 'tests passed|\(Failed\)|\(Timeout\)|\(SEGFAULT\)|\(Subprocess|Exception' test.log
 if [ $trc -ne 0 ]; then
-  for t in $(grep -E '^ *[0-9]+ - .*\((Failed|Timeout|SEGFAULT|Subprocess.*|Exception.*)\)' test.log | sed 's/.* - \([^ ]*\) .*/\1/'); do
+  for t in $(grep -E '^[[:space:]]*[0-9]+ - .*\((Failed|Timeout|SEGFAULT|Subprocess.*|Exception.*)\)' test.log | sed 's/.* - \([^ ]*\) .*/\1/'); do
     echo "--- output of $t"; ctest -R "^$t\$" --output-on-failure 2>&1 | tail -40
   done
   echo "RESULT $name: TESTS FAILED"; exit 1
