@@ -1,0 +1,42 @@
+# Temporary portability workflow (not for merging): Android NDK (bionic) and Haiku.
+# This run tests defining no feature test macro instead of _POSIX_C_SOURCE.
+name: Cygwin-main
+
+on:
+  push:
+    branches: [ 'ci/cygwin-main' ]
+  workflow_dispatch:
+
+env:
+  OMP_NUM_THREADS: 1
+  VENDORED: >-
+    -DIGRAPH_USE_INTERNAL_BLAS=ON -DIGRAPH_USE_INTERNAL_LAPACK=ON
+    -DIGRAPH_USE_INTERNAL_ARPACK=ON -DIGRAPH_USE_INTERNAL_GLPK=ON
+    -DIGRAPH_USE_INTERNAL_GMP=ON -DIGRAPH_USE_INTERNAL_PLFIT=ON
+
+jobs:
+  cygwin:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    name: cygwin
+    defaults:
+      run:
+        shell: C:\cygwin\bin\bash.exe --login -o igncr -eo pipefail '{0}'
+    steps:
+      - run: git config --global core.autocrlf input
+        shell: cmd
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: cygwin/cygwin-install-action@v6
+        with:
+          packages: cmake ninja gcc-core gcc-g++ make bison flex libxml2-devel libgmp-devel git
+      - name: Build and test
+        env:
+          VENDORED: ${{ env.VENDORED }}
+        run: |
+          cd "$(cygpath -u '${{ github.workspace }}')"
+          git config --global --add safe.directory '*'
+          git describe --tags --abbrev=9 | sed 's/^v//' > IGRAPH_VERSION; cat IGRAPH_VERSION
+          uname -a; gcc --version | head -1; cmake --version | head -1
+          sh .github/bsd-build.sh vendored $VENDORED -DUSE_CCACHE=OFF
