@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- igraph no longer defines the `_POSIX_C_SOURCE` feature test macro when building, and defines `_DEFAULT_SOURCE` instead. `_POSIX_C_SOURCE` hid system interfaces that C and C++ standard library headers rely on, which broke the build on FreeBSD, OpenBSD, and on Solaris with GCC when warnings are treated as errors. Packagers no longer need to patch this out. On MinGW, `__USE_MINGW_ANSI_STDIO` is now defined explicitly, as `_POSIX_C_SOURCE` used to enable it implicitly.
 - igraph's build system no longer selects BLAS and LAPACK libraries that use 64-bit integers (ILP64), such as `openblas64`, `flexiblas64` or the ILP64 interface of Intel MKL, when `BLA_VENDOR` is used with CMake 3.22 or later. igraph does not support these libraries, and linking to them caused crashes or incorrect results. Setting `BLA_SIZEOF_INTEGER` to a value other than 4 is now an error. The documentation now states that BLAS, LAPACK and ARPACK must use 32-bit integers.
 - Turn off CMake test preparation targets, introduced with CMake 4.4 and enabled by default with CMake 4.5. This eliminates warnings that CMake would otherwise produce for each test when using the Makefiles generator, due to igraph using `:` in test names.
 - `igraph_maximum_bipartite_matching()` returned an incorrect, too large `matching_weight` for weighted graphs when a matched pair of vertices was connected by several edges of the same weight. The matching itself was correct. Note that when `eps` is positive, edges whose weights differ by at most `eps` count as having the same weight.
