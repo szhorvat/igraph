@@ -1,6 +1,6 @@
 include(CheckCSourceRuns)
 
-cmake_push_check_state(RESET)
+cmake_push_check_state()
 
 # Check whether IEEE754 doubles are laid out in little-endian order. We do this
 # only when not cross-compiling; during cross-compilation, the host architecture

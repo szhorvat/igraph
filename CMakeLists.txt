@@ -55,6 +55,7 @@ project(
 
 # Include some compiler-related helpers and set global compiler options
 include(compilers)
+include(quirks)
 
 # Detect is certain attributes are supported by the compiler
 include(attribute_support)
