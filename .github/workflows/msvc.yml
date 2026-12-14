@@ -166,6 +166,10 @@ jobs:
                 -DVCPKG_APPLOCAL_DEPS=OFF ^
                 -DFLEX_KEEP_LINE_NUMBERS=ON
 
+      - name: Print feature checks (temporary)
+        shell: bash
+        run: grep -E '^(HAVE_[A-Z_0-9]*|SINH_FUNCTION_EXISTS):' build/CMakeCache.txt | sort
+
       - name: Build
         run: |
           ccache -z
