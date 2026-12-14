@@ -24,6 +24,6 @@ endmacro()
 # implementation is selected with __USE_MINGW_ANSI_STDIO. mingw-w64 also enables it
 # implicitly when _POSIX_C_SOURCE, _GNU_SOURCE or a similar feature test macro is
 # defined, which igraph used to do, so it must now be requested explicitly.
-if(FALSE)
+if(MINGW)
   igraph_quirk_definition(__USE_MINGW_ANSI_STDIO=1 "C99-conforming stdio on MinGW")
 endif()
