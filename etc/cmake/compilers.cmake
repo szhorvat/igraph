@@ -5,20 +5,14 @@ include(CheckCCompilerFlag)
 # keeps compilation consistent with the CMake feature checks (check_symbol_exists()
 # etc.), which do not see definitions made with add_compile_definitions(). In strict
 # ISO C modes (e.g. -std=c99), POSIX functions that are hidden then are replaced by
-# igraph's own fallbacks, see src/internal/hacks.h.
+# igraph's own fallbacks, see src/internal/hacks.h. Platform-specific workarounds
+# are collected in quirks.cmake.
 #
 # Strict macros such as _POSIX_C_SOURCE are not used because on several systems
 # (FreeBSD, OpenBSD, Solaris, some macOS setups) they hide interfaces that the system's
 # own C and C++ headers rely on. _GNU_SOURCE is not used because with glibc 2.43 and
 # later it turns some <string.h> functions into C23 generic macros, which Clang reports
 # as C11 extensions in C99 mode.
-
-# mingw-w64 selects its C99-conforming printf/scanf family when a POSIX or GNU
-# feature-test macro is defined, which igraph used to do. Request it explicitly so
-# that numbers such as long double, NaN and infinity are formatted consistently.
-if(MINGW)
-  add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
-endif()
 
 if(MSVC)
   add_compile_options(/FS)
