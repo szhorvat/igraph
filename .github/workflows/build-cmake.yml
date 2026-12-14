@@ -53,10 +53,8 @@ jobs:
             mingw-w64-${{ matrix.arch }}-cmake
             mingw-w64-${{ matrix.arch }}-ninja
             mingw-w64-${{ matrix.arch }}-ccache
-            mingw-w64-${{ matrix.arch }}-glpk
             mingw-w64-${{ matrix.arch }}-gmp
             mingw-w64-${{ matrix.arch }}-libxml2
-            mingw-w64-${{ matrix.arch }}-arpack
           update: true
 
       - name: Checkout
@@ -68,7 +66,7 @@ jobs:
         run: |
           mkdir -p build-${{ matrix.arch }}
           cd build-${{ matrix.arch }}
-          cmake .. -GNinja -DGIT_EXECUTABLE="C:/Program Files/Git/cmd/git.exe" -DBUILD_SHARED_LIBS=${{ matrix.shared_libs == 'shared' && 'ON' || 'OFF' }} -DIGRAPH_GLPK_SUPPORT=ON -DIGRAPH_GRAPHML_SUPPORT=ON -DIGRAPH_ENABLE_TLS=ON -DIGRAPH_VERIFY_FINALLY_STACK=ON -DIGRAPH_PRINT_ARITH_HEADER=ON -DFLEX_KEEP_LINE_NUMBERS=ON -DFORCE_COLORED_OUTPUT=ON -DIGRAPH_OPENMP_SUPPORT=ON
+          cmake .. -GNinja -DGIT_EXECUTABLE="C:/Program Files/Git/cmd/git.exe" -DBUILD_SHARED_LIBS=${{ matrix.shared_libs == 'shared' && 'ON' || 'OFF' }} -DIGRAPH_GLPK_SUPPORT=ON -DIGRAPH_USE_INTERNAL_GLPK=ON -DIGRAPH_USE_INTERNAL_ARPACK=ON -DIGRAPH_GRAPHML_SUPPORT=ON -DIGRAPH_ENABLE_TLS=ON -DIGRAPH_VERIFY_FINALLY_STACK=ON -DIGRAPH_PRINT_ARITH_HEADER=ON -DFLEX_KEEP_LINE_NUMBERS=ON -DFORCE_COLORED_OUTPUT=ON -DIGRAPH_OPENMP_SUPPORT=ON
 
       - name: Check MinGW stdio definition (temporary)
         run: |
