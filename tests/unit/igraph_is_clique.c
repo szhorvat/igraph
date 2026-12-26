@@ -19,6 +19,64 @@
 
 #include "test_utilities.h"
 
+/* Compares igraph_is_independent_vertex_set() with testing each pair of vertices on
+ * random multigraphs with self-loops. The edge counts and set sizes are chosen so that
+ * all internal methods of igraph_is_independent_vertex_set() are used, and so that both
+ * independent and non-independent sets occur. */
+void test_random_independent_sets(igraph_bool_t directed) {
+    const igraph_int_t vcount = 300;
+    const igraph_int_t edge_counts[] = { 20, 800 };
+    const igraph_int_t set_sizes[] = { 3, 8, 60 };
+    igraph_vector_int_t vids, loops;
+
+    igraph_vector_int_init(&vids, 0);
+    igraph_vector_int_init(&loops, 0);
+    for (igraph_int_t v = 0; v < vcount; v += 3) {
+        igraph_vector_int_push_back(&loops, v);
+        igraph_vector_int_push_back(&loops, v);
+    }
+
+    for (igraph_int_t rep = 0; rep < 20; rep++) {
+        for (igraph_int_t i = 0; i < 2; i++) {
+            igraph_t g;
+
+            igraph_erdos_renyi_game_gnm(&g, vcount, edge_counts[i], directed,
+                                        IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
+            igraph_add_edges(&g, &loops, NULL);
+
+            for (igraph_int_t j = 0; j < 3; j++) {
+                const igraph_int_t n = set_sizes[j];
+                igraph_bool_t expected = true, result;
+
+                /* The set may contain duplicates. */
+                igraph_vector_int_resize(&vids, n);
+                for (igraph_int_t k = 0; k < n; k++) {
+                    VECTOR(vids)[k] = RNG_INTEGER(0, vcount - 1);
+                }
+
+                for (igraph_int_t k = 0; k < n; k++) {
+                    for (igraph_int_t l = 0; l < n; l++) {
+                        const igraph_int_t u = VECTOR(vids)[k], v = VECTOR(vids)[l];
+                        igraph_bool_t adjacent;
+                        igraph_are_adjacent(&g, u, v, &adjacent);
+                        if (u != v && adjacent) {
+                            expected = false;
+                        }
+                    }
+                }
+
+                igraph_is_independent_vertex_set(&g, igraph_vss_vector(&vids), &result);
+                IGRAPH_ASSERT(result == expected);
+            }
+
+            igraph_destroy(&g);
+        }
+    }
+
+    igraph_vector_int_destroy(&loops);
+    igraph_vector_int_destroy(&vids);
+}
+
 int main(void) {
     igraph_t g;
     igraph_bool_t is_clique, is_indep_set;
@@ -138,6 +196,10 @@ int main(void) {
     IGRAPH_ASSERT(! is_indep_set);
 
     igraph_destroy(&g);
+
+    igraph_rng_seed(igraph_rng_default(), 137);
+    test_random_independent_sets(IGRAPH_UNDIRECTED);
+    test_random_independent_sets(IGRAPH_DIRECTED);
 
     VERIFY_FINALLY_STACK();
 
