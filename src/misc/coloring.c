@@ -91,9 +91,9 @@
  *   \c IGRAPH_SPINCOMM_IMP_NEG implementation, all edge weights set to -1,
  *   \c gamma_minus set to zero and \c spins set to the desired number of
  *   colors, it searches for a partition with no edges within groups, i.e.
- *   a proper coloring. The graph must be connected, so color each connected
- *   component separately. The result is not guaranteed to be proper; check
- *   it with \ref igraph_is_vertex_coloring().
+ *   a proper coloring. Self-loops must be removed first. The result is not
+ *   guaranteed to be proper; check it with
+ *   \ref igraph_is_vertex_coloring().
  * \ili \ref igraph_mycielski_graph() creates triangle-free graphs with
  *   arbitrarily large chromatic numbers, and \ref igraph_mycielskian()
  *   increases the chromatic number of a graph by one while keeping it
