@@ -1,41 +1,43 @@
-# Temporary (not for merging): find out why configuring hangs on OmniOS.
+# Temporary portability workflow for BSD, illumos and Solaris systems (not for merging).
 name: BSD
+
 on:
   push:
     branches: [ 'ci/omnios-configure' ]
+  workflow_dispatch:
+
+env:
+  VENDORED: >-
+    -DIGRAPH_USE_INTERNAL_BLAS=ON -DIGRAPH_USE_INTERNAL_LAPACK=ON
+    -DIGRAPH_USE_INTERNAL_ARPACK=ON -DIGRAPH_USE_INTERNAL_GLPK=ON
+    -DIGRAPH_USE_INTERNAL_GMP=ON -DIGRAPH_USE_INTERNAL_PLFIT=ON
+
 jobs:
   omnios:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [ 'daeb89236', 'b28644fb5' ]
-    name: omnios-${{ matrix.ref }}
+    timeout-minutes: 60
+    name: omnios-r151060
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Select the igraph version
-        run: |
-          git fetch -q origin e33a00c83ba7b64b3293d8714a57363735335908
-          c=${{ matrix.ref }}; [ $c = b28644fb5 ] && c=e33a00c83ba7b64b3293d8714a57363735335908
-          git checkout -q $c; echo 1.1.0-dev > IGRAPH_VERSION; git log --oneline -1
+      - name: Write IGRAPH_VERSION
+        run: git describe --tags --abbrev=9 | sed 's/^v//' > IGRAPH_VERSION && cat IGRAPH_VERSION
       - uses: vmactions/omnios-vm@v1
         with:
           release: 'r151060-build'
+          envs: 'VENDORED'
           copyback: false
           prepare: |
-            for p in developer/build/cmake ooce/developer/cmake ooce/developer/ninja developer/parser/bison developer/lexer/flex library/libxml2; do pkg install $p >/dev/null 2>&1 || echo "PACKAGE $p NOT INSTALLED (exit $?)"; done
+            pkg publisher
+            for p in developer/build/cmake ooce/developer/cmake developer/build/gnu-make developer/parser/bison developer/lexer/flex library/libxml2 ooce/library/gmp library/gmp ooce/library/glpk ooce/library/openblas ooce/library/arpack-ng; do pkg install -v $p || echo "PACKAGE $p NOT INSTALLED (exit $?)"; done
           run: |
-            PATH=/opt/ooce/bin:$PATH; export PATH; CC=gcc; CXX=g++; export CC CXX
-            which cmake ninja; cmake --version | head -1; top=$(pwd)
-            for g in Ninja "Unix Makefiles"; do
-              mkdir "$top/b-$g"; cd "$top/b-$g"
-              cmake .. -G "$g" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DIGRAPH_USE_INTERNAL_BLAS=ON -DIGRAPH_USE_INTERNAL_LAPACK=ON -DIGRAPH_USE_INTERNAL_ARPACK=ON -DIGRAPH_USE_INTERNAL_GLPK=ON -DIGRAPH_USE_INTERNAL_GMP=ON -DIGRAPH_USE_INTERNAL_PLFIT=ON > cfg.log 2>&1 &
-              p=$!; i=0
-              while kill -0 $p 2>/dev/null && [ $i -lt 24 ]; do sleep 10; i=$((i+1)); done
-              if kill -0 $p 2>/dev/null; then
-                echo "RESULT $g: HUNG after 240 s"; tail -15 cfg.log; echo "--- processes"; ptree $p; for q in $(ptree $p | awk '{print $1}'); do pstack $q 2>&1 | head -40; done; pkill -9 cmake; pkill -9 ninja
-              else wait $p; echo "RESULT $g: configure exit $?"; tail -3 cfg.log; fi
-            done
+            cat /etc/release; uname -a
+            PATH=/opt/ooce/bin:$PATH; export PATH
+            CC=gcc; CXX=g++; export CC CXX
+            gcc --version | head -1; cmake --version | head -1
+            r=0
+            sh .github/bsd-build.sh vendored $VENDORED || r=1
+            sh .github/bsd-build.sh system || r=1
+            exit $r
+
