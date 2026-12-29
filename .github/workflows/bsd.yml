@@ -15,7 +15,7 @@ env:
 jobs:
   omnios:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     name: omnios-r151060
     steps:
       - uses: actions/checkout@v7
@@ -29,13 +29,15 @@ jobs:
           envs: 'VENDORED'
           copyback: false
           prepare: |
-            pkg publisher
-            for p in developer/build/cmake ooce/developer/cmake developer/build/gnu-make developer/parser/bison developer/lexer/flex library/libxml2 ooce/library/gmp library/gmp ooce/library/glpk ooce/library/openblas ooce/library/arpack-ng; do pkg install -v $p || echo "PACKAGE $p NOT INSTALLED (exit $?)"; done
+            pkg publisher; pkg list -afv ooce/developer/cmake
+            pkg install -v ooce/developer/cmake@4.4.3 || pkg install -v ooce/developer/cmake@4.4 || echo "OLD CMAKE NOT INSTALLED"
+            for p in ooce/developer/ninja developer/parser/bison developer/lexer/flex library/libxml2 ooce/library/gmp library/gmp ooce/library/glpk ooce/library/openblas ooce/library/arpack-ng; do pkg install -v $p || echo "PACKAGE $p NOT INSTALLED (exit $?)"; done
           run: |
             cat /etc/release; uname -a
             PATH=/opt/ooce/bin:$PATH; export PATH
             CC=gcc; CXX=g++; export CC CXX
             gcc --version | head -1; cmake --version | head -1
+            cmake --version | grep -q 4.5.1 && { echo 'RESULT: still CMake 4.5.1'; exit 1; }
             r=0
             sh .github/bsd-build.sh vendored $VENDORED || r=1
             sh .github/bsd-build.sh system || r=1
