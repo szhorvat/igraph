@@ -15,7 +15,7 @@ env:
 jobs:
   omnios:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 40
     name: omnios-r151060
     steps:
       - uses: actions/checkout@v7
@@ -23,21 +23,19 @@ jobs:
           fetch-depth: 0
       - name: Write IGRAPH_VERSION
         run: git describe --tags --abbrev=9 | sed 's/^v//' > IGRAPH_VERSION && cat IGRAPH_VERSION
-      - uses: vmactions/omnios-vm@v1
+      - uses: vmactions/omnios-vm@aeee92416495d9685b2997d954f6b063ae5b832d
         with:
           release: 'r151060-build'
           envs: 'VENDORED'
           copyback: false
           prepare: |
             pkg publisher; pkg list -afv ooce/developer/cmake
-            pkg install -v ooce/developer/cmake@4.4.3 || pkg install -v ooce/developer/cmake@4.4 || echo "OLD CMAKE NOT INSTALLED"
-            for p in ooce/developer/ninja developer/parser/bison developer/lexer/flex library/libxml2 ooce/library/gmp library/gmp ooce/library/glpk ooce/library/openblas ooce/library/arpack-ng; do pkg install -v $p || echo "PACKAGE $p NOT INSTALLED (exit $?)"; done
+            for p in ooce/developer/cmake ooce/developer/ninja developer/parser/bison developer/lexer/flex library/libxml2 ooce/library/gmp library/gmp ooce/library/glpk ooce/library/openblas ooce/library/arpack-ng; do pkg install -v $p || echo "PACKAGE $p NOT INSTALLED (exit $?)"; done
           run: |
             cat /etc/release; uname -a
             PATH=/opt/ooce/bin:$PATH; export PATH
             CC=gcc; CXX=g++; export CC CXX
             gcc --version | head -1; cmake --version | head -1
-            cmake --version | grep -q 4.5.1 && { echo 'RESULT: still CMake 4.5.1'; exit 1; }
             r=0
             sh .github/bsd-build.sh vendored $VENDORED || r=1
             sh .github/bsd-build.sh system || r=1
