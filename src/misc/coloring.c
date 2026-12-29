@@ -39,8 +39,8 @@
  * <emphasis>chromatic number</emphasis> of the graph. Computing it is
  * NP-hard. \ref igraph_vertex_coloring_greedy() finds a proper coloring
  * quickly, but it may use more colors than necessary. The functions in
- * this chapter that compute or check colorings ignore edge directions and
- * self-loops.
+ * this chapter that compute or check vertex colorings ignore edge directions
+ * and self-loops.
  * </para>
  *
  * <para>
